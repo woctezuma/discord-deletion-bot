@@ -75,6 +75,7 @@ These are optional parameters, to resume from where the script stopped in case o
 --resumechannel <Discord Channel Snowflake>
 --dryrun <bool, disables sending delete commands to API>
 --lookback <int>, only go back x messages per channel.
+--limit <int>, stop after deleting x messages total (0 = no limit).
 ```
 
 ## Running delet.py
@@ -83,7 +84,10 @@ These are optional parameters, to resume from where the script stopped in case o
 python .\delet.py
 python .\delet.py --resumechannel 265256381437706240
 python .\delet.py --resumechannel 265256381437706240 --resumefrom 469620983704190999 --dryrun
+python .\delet.py --limit 100
 ```
+
+The bot processes text channels, public threads, private threads, and forum channels.
 
 <!-- Definitions -->
 
