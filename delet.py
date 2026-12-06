@@ -11,7 +11,9 @@ from src.parsing_utils import (
     message_parser_user,
 )
 from src.request_utils import (
+    GUILD_FORUM_CHANNEL_TYPE,
     GUILD_TEXT_CHANNEL_TYPE,
+    PRIVATE_THREAD_CHANNEL_TYPE,
     PUBLIC_THREAD_CHANNEL_TYPE,
     discordapi_check_channel_access,
     discordapi_delete_message,
@@ -21,7 +23,39 @@ from src.request_utils import (
 )
 
 CONFIG_FNAME = "config.json"
-ALLOWED_CHANNEL_TYPES = [GUILD_TEXT_CHANNEL_TYPE, PUBLIC_THREAD_CHANNEL_TYPE]
+MESSAGE_BATCH_SIZE = 100
+ALLOWED_CHANNEL_TYPES = [
+    GUILD_TEXT_CHANNEL_TYPE,
+    PUBLIC_THREAD_CHANNEL_TYPE,
+    PRIVATE_THREAD_CHANNEL_TYPE,
+    GUILD_FORUM_CHANNEL_TYPE,
+]
+REQUIRED_CONFIG_KEYS = [
+    "guild",
+    "token",
+    "mode",
+    "ignore_channels",
+    "archival_enabled",
+]
+
+
+def validate_config(cfg, logger):
+    missing = [key for key in REQUIRED_CONFIG_KEYS if key not in cfg]
+    if missing:
+        logger.critical("Missing required config keys: %s", ", ".join(missing))
+        sys.exit()
+    if cfg["mode"].lower() not in ("regex", "users", "regexuser"):
+        logger.critical(
+            "Invalid mode: %r (must be 'regex', 'users', or 'regexuser')",
+            cfg["mode"],
+        )
+        sys.exit()
+    if cfg["mode"].lower() in ("regex", "regexuser") and "match_regex" not in cfg:
+        logger.critical("Missing 'match_regex' required for the selected mode")
+        sys.exit()
+    if cfg["mode"].lower() in ("users", "regexuser") and "match_users" not in cfg:
+        logger.critical("Missing 'match_users' required for the selected mode")
+        sys.exit()
 
 
 def main():
@@ -40,11 +74,14 @@ def main():
         logger.critical(message)
         sys.exit()
 
+    validate_config(cfg, logger)
+
     # load in optional arguments to resume, to prevent re-iteration over millions of messages
     arg = argparse.ArgumentParser()
     arg.add_argument("-rf", "--resumefrom")
     arg.add_argument("-rc", "--resumechannel")
     arg.add_argument("-lb", "--lookback")
+    arg.add_argument("-l", "--limit", type=int, default=0)
     arg.add_argument("-d", "--dryrun", action="store_true")
     args = vars(arg.parse_args())
 
@@ -87,6 +124,8 @@ def main():
         channels = channels_raw[i:]
     else:
         channels = channels_raw
+
+    total_deleted = 0
 
     # run through the channels, yes this is nested pretty badly don't @ me
     for channel in channels:
@@ -135,6 +174,14 @@ def main():
 
                     history = history + len(msgs)
 
+                    if history % 500 < MESSAGE_BATCH_SIZE:
+                        logger.info(
+                            "PROGRESS: %s messages scanned in #%s, %s deleted so far",
+                            history,
+                            channel["name"],
+                            total_deleted,
+                        )
+
                     for msg in msgs:
                         value_lastid = msg["id"]
 
@@ -173,20 +220,33 @@ def main():
                                     "DRY: Message not being deleted. --dryrun enabled!",
                                 )
                             else:
-                                delet = discordapi_delete_message(
-                                    channel["id"],
-                                    msg["id"],
-                                    discord_headers,
-                                )
-                                while delet is not True:
+                                max_retries = 5
+                                for attempt in range(max_retries):
                                     delet = discordapi_delete_message(
                                         channel["id"],
                                         msg["id"],
                                         discord_headers,
                                     )
+                                    if delet is True:
+                                        break
+                                    if attempt == max_retries - 1:
+                                        logger.error(
+                                            "FAILED to delete message %s after %s attempts, skipping",
+                                            msg["id"],
+                                            max_retries,
+                                        )
+
+                            total_deleted += 1
 
                             if cfg["archival_enabled"]:
                                 archive_message_csv(channel, msg, cfg["archival_file"])
+
+                            if args["limit"] and total_deleted >= args["limit"]:
+                                logger.warning(
+                                    "LIMIT REACHED: %s messages deleted, stopping",
+                                    total_deleted,
+                                )
+                                sys.exit()
 
                     # if we are in limited lookback mode, hit n and move to next channel
                     if (

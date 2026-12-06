@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 def discordapi_get_channel_batch(guild, header) -> dict | None:
     request = requests.get(
-        "https://discordapp.com/api/guilds/" + guild + "/channels",
+        "https://discord.com/api/guilds/" + guild + "/channels",
         headers=header,
         timeout=TIMEOUT_IN_SECONDS,
     )
@@ -30,7 +30,7 @@ def discordapi_get_thread_batch(guild, header) -> dict | None:
     # Reference: https://discord.com/developers/docs/topics/threads#enumerating-threads
 
     request = requests.get(
-        "https://discordapp.com/api/guilds/" + guild + "/threads/active",
+        "https://discord.com/api/guilds/" + guild + "/threads/active",
         headers=header,
         timeout=TIMEOUT_IN_SECONDS,
     )
@@ -40,7 +40,7 @@ def discordapi_get_thread_batch(guild, header) -> dict | None:
 
 def discordapi_check_channel_access(channel, header) -> bool:
     request = requests.get(
-        "https://discordapp.com/api/channels/" + channel["id"] + "/messages?limit=1",
+        "https://discord.com/api/channels/" + channel["id"] + "/messages?limit=1",
         headers=header,
         timeout=TIMEOUT_IN_SECONDS,
     )
@@ -55,7 +55,7 @@ def discordapi_check_channel_access(channel, header) -> bool:
 
 def discordapi_get_messages_batch(channel, before, header):
     request = requests.get(
-        "https://discordapp.com/api/channels/"
+        "https://discord.com/api/channels/"
         + channel
         + "/messages?limit=100&before="
         + before,
@@ -82,7 +82,7 @@ def discordapi_get_messages_batch(channel, before, header):
 
 def discordapi_delete_message(channel, message, header) -> bool:
     request = requests.delete(
-        "https://discordapp.com/api/channels/" + channel + "/messages/" + message,
+        "https://discord.com/api/channels/" + channel + "/messages/" + message,
         headers=header,
         timeout=TIMEOUT_IN_SECONDS,
     )
