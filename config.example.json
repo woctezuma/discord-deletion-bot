@@ -15,6 +15,6 @@
     "419976078321385473",
     "273164941857652737"
   ],
-  "archival_enabled": "true",
+  "archival_enabled": true,
   "archival_file": "deleted_this.csv"
 }
