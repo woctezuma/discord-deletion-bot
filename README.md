@@ -49,7 +49,7 @@ You can check your `match_regex` with online tools such as [this one][regex-onli
     "ONE_CHANNEL_ID_ONLY_NUMBERS",
     "ANOTHER_CHANNEL_ID_ONLY_NUMBERS"
   ],
-  "archival_enabled": "true",
+  "archival_enabled": true,
   "archival_file": "deleted_this.csv"
 }
 
@@ -63,7 +63,7 @@ You can check your `match_regex` with online tools such as [this one][regex-onli
 | match_regex      | regex to compare messages against, if the mode is set to `regex` or `regexuser`. |
 | match_users      | list of Discord User Snowflakes, if the mode is set to `users` or `regexuser`.   |
 | ignore_channels  | list of Discord Channel Snowflakes to bypass. It can be an empty list.           |
-| archival_enabled | `"true"` or `"false"`. It toggles the saving of deleted messages.                |
+| archival_enabled | `true` or `false` (JSON booleans). It toggles the saving of deleted messages.     |
 | archival_file    | CSV filename to save deleted messages to, if `archival_enabled` is true.         |
 
 ## Command Line Parameters
@@ -75,7 +75,14 @@ These are optional parameters, to resume from where the script stopped in case o
 --resumechannel <Discord Channel Snowflake>
 --dryrun <bool, disables sending delete commands to API>
 --lookback <int>, only go back x messages per channel.
---limit <int>, stop after deleting x messages total (0 = no limit).
+--limit <int>, stop after deleting x messages total, or matching x messages during a dry run (0 = no limit).
+```
+
+## Tests
+
+```
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
 ```
 
 ## Running delet.py
